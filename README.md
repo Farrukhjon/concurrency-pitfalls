@@ -71,7 +71,7 @@ Definition:
 
 ![rc-rmw](./images/rc-read-modify-write.png)
 
-#### Then-Then-Act Race Condition
+#### Check-Then-Act Race Condition
 
 ![rc-cta](./images/rc-check-then-act.png)
 
