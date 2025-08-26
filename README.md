@@ -5,31 +5,42 @@ Concurrency Hazards and How to Avoid Them
   * [Concurrency Hazards and How to Avoid Them](#concurrency-hazards-and-how-to-avoid-them)
   * [Literature and Resources](#literature-and-resources)
   * [Agenda](#agenda)
+  * [Introduction to Concurrency](#introduction-to-concurrency)
+    * [Concurrency – WHY?](#concurrency--why)
+    * [Concurrency – WHAT?](#concurrency--what)
+    * [Concurrency – HOW?](#concurrency--how)
   * [Concurrency Pitfalls](#concurrency-pitfalls)
-    * [Causes:](#causes)
-    * [Consequences:](#consequences)
+    * [Causes](#causes)
+    * [Consequences](#consequences)
   * [The Race Issues](#the-race-issues)
   * [Data Race & Race Conditions](#data-race--race-conditions)
     * [Data Race](#data-race)
-      * [Data race: categories](#data-race-categories)
-    * [Race Conditions](#race-conditions)
       * [Data Race Types](#data-race-types)
-      * [Read-Modify-Write Race Condition](#read-modify-write-race-condition)
-      * [Check-Then-Act Race Condition](#check-then-act-race-condition)
-  * [Visibility & Memory Consistency Issues](#visibility--memory-consistency-issues)
-    * [Factors that can stop a thread from seeing the latest value:](#factors-that-can-stop-a-thread-from-seeing-the-latest-value)
-  * [JMM Guarantees](#jmm-guarantees)
-    * [The Rules for Happens-Before](#the-rules-for-happens-before)
-      * [Program order rule:](#program-order-rule)
-      * [Monitor lock rule:](#monitor-lock-rule)
-      * [Volatile variable rule:](#volatile-variable-rule)
-      * [Thread start rule:](#thread-start-rule)
-      * [Thread termination rule:](#thread-termination-rule)
-      * [Interruption rule:](#interruption-rule)
-      * [Finalizer rule:](#finalizer-rule)
-      * [Transitivity:](#transitivity)
-    * [The volatile keyword adds two guarantees from the Java Memory Model (JMM):](#the-volatile-keyword-adds-two-guarantees-from-the-java-memory-model-jmm)
+    * [Race Conditions](#race-conditions)
+      * [Race Condition Types](#race-condition-types)
+      * [Read-Modify-Write RC](#read-modify-write-rc)
+      * [Check-Then-Act RC](#check-then-act-rc)
+  * [Visibility & Memory Consistency](#visibility--memory-consistency)
+    * [Visibility factors](#visibility-factors)
+    * [How to avoid memory consistency issue](#how-to-avoid-memory-consistency-issue)
+    * [JMM Guarantees](#jmm-guarantees)
+    * [Happens-Before Rules](#happens-before-rules)
+      * [Program order rule](#program-order-rule)
+      * [Monitor lock rule](#monitor-lock-rule)
+      * [Volatile variable rule](#volatile-variable-rule)
+      * [Thread start rule](#thread-start-rule)
+      * [Thread termination rule](#thread-termination-rule)
+      * [Interruption rule](#interruption-rule)
+      * [Finalizer rule](#finalizer-rule)
+      * [Transitivity](#transitivity)
+    * [The volatile (two guarantees)](#the-volatile-two-guarantees)
+    * [Visibility](#visibility)
+    * [Ordering](#ordering)
     * [Atomicity](#atomicity)
+    * [Safe Publication](#safe-publication)
+      * [Safely published](#safely-published)
+      * [Unsafely published](#unsafely-published)
+    * [Safe Initialization (guarantee) - The Final Freez Semantic](#safe-initialization-guarantee---the-final-freez-semantic)
   * [The Liveness Hazards: Deadlock, Livelock and Starvation](#the-liveness-hazards-deadlock-livelock-and-starvation)
     * [Deadlock](#deadlock)
       * [How to avoid](#how-to-avoid)
@@ -38,11 +49,6 @@ Concurrency Hazards and How to Avoid Them
     * [Starvation](#starvation)
     * [Factors of Threads Contention](#factors-of-threads-contention)
     * [The Ways To Reduce Lock Contention](#the-ways-to-reduce-lock-contention)
-  * [Thread Safety When Sharing Objects Across Multiple Threads](#thread-safety-when-sharing-objects-across-multiple-threads)
-  * [Safe Publication](#safe-publication)
-    * [**_Safely published_**](#_safely-published_)
-    * [**_Unsafely published_**](#_unsafely-published_)
-  * [Safe Initialization (guarantee) - The Final Freez Semantic](#safe-initialization-guarantee---the-final-freez-semantic)
   * [Pinning Pitfalls in Virtual Threads](#pinning-pitfalls-in-virtual-threads)
     * [Goal of Virtual Threads](#goal-of-virtual-threads)
     * [Abstraction](#abstraction)
@@ -61,16 +67,76 @@ Concurrency Hazards and How to Avoid Them
 
 ## Agenda
 
+- Introduction to Concurrency
 - Concurrency Pitfalls: Causes & Consequences
 - Data Race & Race Conditions
-- Visibility & Memory Consistency Issues
+- Visibility & Memory Consistency
 - The Liveness Hazards: Deadlock, Livelock and Starvation
 - Thread Terminations
 - Pinning Pitfalls of Virtual Threads
 
+## Introduction to Concurrency
+
+### Concurrency – WHY?
+
+- Performance
+    - Reduce tasks execution time
+    - Improved speed of overall application
+- Responsiveness
+    - Prevent the main thread being blocked
+    - User interface remains interactive
+- Effective Machine Utilization
+    - Prevent idle time of CPU
+    - Distribute tasks across multiple CPU's cores
+- Scalability
+    - Handle larger amount of workloads
+    - Satisfy increasing users demands
+- Concurrency is everywhere
+    - JDK
+    - 3rd-party frameworks and libs
+
+### Concurrency – WHAT?
+
+- Threads
+    - Ability of a systems to do more than one thing at a time
+    - Threads are the smallest units of execution
+    - Threads enable concurrency within a program
+    - Threads are lightweight process
+- Challenges
+    - Threads communicate/exchange via shared variable (state)
+    - Correct managing access to shared variables
+    - Uncontrolled access to shared variables can cause inconsistent or corrupted data
+
+### Concurrency – HOW?
+
+- Fundamental tools
+    - Thread objects (The Thread class)
+    - The _synchronized_ constructs
+    - The _volatile_ keywords
+    - The _final_ field semantic
+    - The JMM/HB rules
+- JDK Concurrency Frameworks/API
+    - Executor & Fork/Join Frameworks
+    - Advanced locking API
+    - Atomic Variables
+    - Thread-local Variables
+    - Synchronizer Primitives
+    - Asynchronous execution (The CompletableFuture class)
+    - Thread.ofVirtual()
+- Concurrent Collections
+    - ConcurrentHashMap<K,V>
+    - ConcurrentSkipListSet<E>
+    - ConcurrentLinkedQueue<E>
+    - CopyOnWriteArrayList<E>
+    - LinkedBlockingQueue<E>
+    - PriorityBlockingQueue<E>
+- Java 21
+    - Virtual Threads
+    - Structured Concurrency
+
 ## Concurrency Pitfalls
 
-### Causes:
+### Causes
 
 - Interleaving of operations
 - Absence of sufficient synchronization (or coordination)
@@ -78,7 +144,7 @@ Concurrency Hazards and How to Avoid Them
 - Timing/scheduling of operations
 - Caching of variables (on CPU registers/caches)
 
-### Consequences:
+### Consequences
 
 - Data corruption
 - Undesired/incorrect outcomes
@@ -101,7 +167,7 @@ Definition
 
 *synchronized eq. to “synchronized”, “volatile”, “Lock”, “Thread.start()/joint()” etc.
 
-#### Data race: categories
+#### Data Race Types
 
 - Harmful (bug)
 - Benign (harmless)
@@ -115,22 +181,34 @@ Definition:
 - Several possible outcomes can exist
 - As result, it causes logical errors or incorrect or non-deterministic outcomes
 
-#### Data Race Types
+#### Race Condition Types
 
 - Read-Modify-Write
 - Then-Then-Act
 
-#### Read-Modify-Write Race Condition
+#### Read-Modify-Write RC
 
 ![rc-rmw](./images/rc-read-modify-write.png)
 
-#### Check-Then-Act Race Condition
+#### Check-Then-Act RC
 
 ![rc-cta](./images/rc-check-then-act.png)
 
-## Visibility & Memory Consistency Issues
+## Visibility & Memory Consistency
 
-### Factors that can stop a thread from seeing the latest value:
+- When a thread sees stale, inconsistent, or out-of-order memory values
+- Missing memory visibility controls
+- Seeing Stale/Old Data
+- Threads might read outdated values of an object's fields.
+- Seeing Partially Constructed Objects
+- Threads might access an object before its constructor has fully completed
+- It leads to NP exception or other inconsistencies.
+- Threads see unexpected or old values, even if writes occurred
+- Reordering made by compiler, JVM, OS or CPU for the same optimization
+
+### Visibility factors
+
+That can stop a thread from seeing the latest value:
 
 - Compiler might change the order of instructions when it creates the program.
 - A variable’s value might be kept in a CPU register instead of main memory.
@@ -139,7 +217,15 @@ Definition:
 
 But these changes or rearrangements are a good reason why modern computers run faster.
 
-## JMM Guarantees
+### How to avoid memory consistency issue
+
+- Enforce visibility via the volatile keyword
+- Enforce visibility and consistency via the synchronization
+    - Use advanced Locks
+    - Take advantage from the Atomic variables
+- Establish other HB relationship actions on threads communication
+
+### JMM Guarantees
 
 The Java Memory Model (JMM) gives only **_minimal guarantees_** if you _do not use_ **synchronization**, **volatile**,
 or
@@ -168,50 +254,119 @@ other **memory barriers**.
 single-variable
 access** and **start/join ordering**. Everything else (visibility, ordering, freshness of data) is unpredictable.
 
-### The Rules for Happens-Before
+### Happens-Before Rules
 
-#### Program order rule:
+#### Program order rule
 
 Each action in a thread happens-before every action in that thread that comes later in the program order.
 
-#### Monitor lock rule:
+#### Monitor lock rule
 
 An unlock on a monitor lock happens-before every subsequent lock on that same monitor lock
 
-#### Volatile variable rule:
+#### Volatile variable rule
 
 A write to a volatile field happens-before every subsequent read of that same field
 
-#### Thread start rule:
+#### Thread start rule
 
 A call to Thread.start() on a thread happens-before every action in the started thread.
 
-#### Thread termination rule:
+#### Thread termination rule
 
 Any action in a thread happens-before any other thread detects that thread has terminated, either by successfully return
 from Thread.join() or by Thread.isAlive() returning false.
 
-#### Interruption rule:
+#### Interruption rule
 
 A thread calling interrupt on another thread happens-before the interrupted thread detects the interrupt (either by
 having InterruptedException thrown, or invoking isInterrupted or interrupted).
 
-#### Finalizer rule:
+#### Finalizer rule
 
 The end of a constructor for an object happens-before the start of the finalizer for that object.
 
-#### Transitivity:
+#### Transitivity
 
 If A happens-before B, and B happens-before C, then A happens-before C.
 
-### The volatile keyword adds two guarantees from the Java Memory Model (JMM):
+### The volatile (two guarantees)
 
 1. **_Visibility guarantee_**
    Every read of a volatile variable sees the most recent write by any thread.
 2. **Ordering** (prevents reordering) **guarantees** via HB
    Prevents the compiler from reordering reads and writes of other variables around the volatile variable access.
 
+### Visibility
+
+- A JMM guarantee, that other threads can see the latest change made by this thread
+- The JMM defines mechanisms like volatile, synchronized, and final field rules to flush/refresh these values
+  consistently
+
+### Ordering
+
+- When one threads writes become visible to others and in what order they appear.
+- The JMM gives ordering rules via happens-before relationships
+- Without HB, each thread may see operations in a completely different sequence
+
 ### Atomicity
+
+- A guarantee and process of completeness of a compound operations
+- Compound operations: (e.g.: check-then-act, read-modify-write, etc.)
+- Atomic operation is executed in an all or nothing manner
+- In atomic operation no partial state is possible
+
+### Safe Publication
+
+- This is a process/practice to publish mutable shared state among threads safely
+- The reference to the object is visible for all threads
+- The object's internal state is up-to-date
+- An object in Java can be **_Safely_** and **_Unsafely_** **_published_** in multithreaded environment.
+- This concept is more about publishing **mutable objects**, but also applicable for immutable objects
+- **Publishing** an object means _sharing_ it
+- Publication of an object is done by
+    - **storing a reference** to this object.
+    - **returning it from a method**, or
+    - **sending it to another** class’s method.
+
+#### Safely published
+
+- Mutable shared objects should be safely published
+- It **the process** of making
+    - an object's _reference_, and
+    - an object's _sate_
+    - _visible_ to other threads at the same time
+
+#### Unsafely published
+
+- It is consequences of the absence of a happens-before ordering between publishing a shared object and accessing it
+  from another thread.
+- It leads to the _partially constructed object_ issue.
+- A case can be incorrect _lazy initialization_
+
+### Safe Initialization (guarantee) - The Final Freez Semantic
+
+- This is a JMM guarantee
+- The "final" fields are special the JMM gives extra guarantees for them, even without synchronization
+- There is a synthetic freeze action at the end of constructor
+- It's more about **immutable objects**
+- **A JMM guarantee** that a properly constructed **immutable object** will be seen by all threads in a fully
+  initialized
+  state
+- Regardless of how its reference is **published** (**safe** or **unsafe**, even published using a **data race**!)
+- This guarantee is provided by the Java Memory Model (JMM) for immutable objects that meet specific criteria
+    - **Immutable State**: The object's state cannot be modified after construction
+    - **All Fields are final**: All fields within the object are declared as final
+    - **Proper Construction**: The object's this reference does not "escape" during construction (i.e., it is not
+      published
+      before the constructor completes).
+- Even if the reference itself is published without explicit synchronization.
+- Allows properly constructed _immutable_ objects to be safely shared across threads
+- **No need for synchronization**
+- All threads will see the correct values of _final_ fields
+- All writes to final fields made by the constructor, as well as to any variables reachable through those fields, become
+  “_frozen_” when the constructor completes.
+- There is a synthetic freeze action at the end of constructor.
 
 ## The Liveness Hazards: Deadlock, Livelock and Starvation
 
@@ -252,54 +407,6 @@ If A happens-before B, and B happens-before C, then A happens-before C.
 - Reduce the duration for which locks are held;
 - Reduce the frequency with which locks are requested; or
 - Replace exclusive locks with coordination mechanisms that permit greater concurrency.
-
-## Thread Safety When Sharing Objects Across Multiple Threads
-
-## Safe Publication
-
-- An object in Java can be **_Safely_** and **_Unsafely_** **_published_** in multithreaded environment.
-- This concept is more about publishing **mutable objects**, but also applicable for immutable objects
-- **Publishing** an object means _sharing_ it
-- Publication of an object is done by
-    - **storing a reference** to this object.
-    - **returning it from a method**, or
-    - **sending it to another** class’s method.
-
-### **_Safely published_**
-
-- Mutable shared objects should be safely published
-- It **the process** of making
-    - an object's _reference_, and
-    - an object's _sate_
-    - _visible_ to other threads at the same time
-
-### **_Unsafely published_**
-
-- It is consequences of the absence of a happens-before ordering between publishing a shared object and accessing it
-  from another thread.
-- It leads to the _partially constructed object_ issue.
-- A case can be incorrect _lazy initialization_
-
-## Safe Initialization (guarantee) - The Final Freez Semantic
-
-- It's more about **immutable objects**
-- **A JMM guarantee** that a properly constructed **immutable object** will be seen by all threads in a fully
-  initialized
-  state
-- Regardless of how its reference is **published** (**safe** or **unsafe**, even published using a **data race**!)
-- This guarantee is provided by the Java Memory Model (JMM) for immutable objects that meet specific criteria
-    - **Immutable State**: The object's state cannot be modified after construction
-    - **All Fields are final**: All fields within the object are declared as final
-    - **Proper Construction**: The object's this reference does not "escape" during construction (i.e., it is not
-      published
-      before the constructor completes).
-- Even if the reference itself is published without explicit synchronization.
-- Allows properly constructed _immutable_ objects to be safely shared across threads
-- **No need for synchronization**
-- All threads will see the correct values of _final_ fields
-- All writes to final fields made by the constructor, as well as to any variables reachable through those fields, become
-  “_frozen_” when the constructor completes.
-- There is a synthetic freeze action at the end of constructor.
 
 ## Pinning Pitfalls in Virtual Threads
 
