@@ -1,10 +1,63 @@
-# Concurrency Hazards and How to Avoid Them
+Concurrency Hazards and How to Avoid Them
+---
+
+<!-- TOC -->
+  * [Concurrency Hazards and How to Avoid Them](#concurrency-hazards-and-how-to-avoid-them)
+  * [Literature and Resources](#literature-and-resources)
+  * [Agenda](#agenda)
+  * [Concurrency Pitfalls](#concurrency-pitfalls)
+    * [Causes:](#causes)
+    * [Consequences:](#consequences)
+  * [The Race Issues](#the-race-issues)
+  * [Data Race & Race Conditions](#data-race--race-conditions)
+    * [Data Race](#data-race)
+      * [Data race: categories](#data-race-categories)
+    * [Race Conditions](#race-conditions)
+      * [Data Race Types](#data-race-types)
+      * [Read-Modify-Write Race Condition](#read-modify-write-race-condition)
+      * [Check-Then-Act Race Condition](#check-then-act-race-condition)
+  * [Visibility & Memory Consistency Issues](#visibility--memory-consistency-issues)
+    * [Factors that can stop a thread from seeing the latest value:](#factors-that-can-stop-a-thread-from-seeing-the-latest-value)
+  * [JMM Guarantees](#jmm-guarantees)
+    * [The Rules for Happens-Before](#the-rules-for-happens-before)
+      * [Program order rule:](#program-order-rule)
+      * [Monitor lock rule:](#monitor-lock-rule)
+      * [Volatile variable rule:](#volatile-variable-rule)
+      * [Thread start rule:](#thread-start-rule)
+      * [Thread termination rule:](#thread-termination-rule)
+      * [Interruption rule:](#interruption-rule)
+      * [Finalizer rule:](#finalizer-rule)
+      * [Transitivity:](#transitivity)
+    * [The volatile keyword adds two guarantees from the Java Memory Model (JMM):](#the-volatile-keyword-adds-two-guarantees-from-the-java-memory-model-jmm)
+    * [Atomicity](#atomicity)
+  * [The Liveness Hazards: Deadlock, Livelock and Starvation](#the-liveness-hazards-deadlock-livelock-and-starvation)
+    * [Deadlock](#deadlock)
+      * [How to avoid](#how-to-avoid)
+    * [Livelock](#livelock)
+      * [How to avoid](#how-to-avoid-1)
+    * [Starvation](#starvation)
+    * [Factors of Threads Contention](#factors-of-threads-contention)
+    * [The Ways To Reduce Lock Contention](#the-ways-to-reduce-lock-contention)
+  * [Thread Safety When Sharing Objects Across Multiple Threads](#thread-safety-when-sharing-objects-across-multiple-threads)
+  * [Safe Publication](#safe-publication)
+    * [**_Safely published_**](#_safely-published_)
+    * [**_Unsafely published_**](#_unsafely-published_)
+  * [Safe Initialization (guarantee) - The Final Freez Semantic](#safe-initialization-guarantee---the-final-freez-semantic)
+  * [Pinning Pitfalls in Virtual Threads](#pinning-pitfalls-in-virtual-threads)
+    * [Goal of Virtual Threads](#goal-of-virtual-threads)
+    * [Abstraction](#abstraction)
+    * [The pinning pitfall](#the-pinning-pitfall)
+    * [Scenarios](#scenarios)
+    * [How to avoid](#how-to-avoid-2)
+<!-- TOC -->
 
 ## Literature and Resources
 
-- Java Concurrency in Practice, by B. Goetz
-- Effective Java, by J. Bloch
-- https://shipilev.net/blog/2014/jmm-pragmatics/
+1. The Java Language Specification, Chapter 17, Threads and Locks
+2. Java Concurrency in Practice, by B. Goetz, T. Peierls, J. Bloch
+3. Effective Java 3rd Edition, by J. Bloch
+4. https://shipilev.net/
+5. https://github.com/openjdk/jcstress
 
 ## Agenda
 
@@ -86,7 +139,7 @@ Definition:
 
 But these changes or rearrangements are a good reason why modern computers run faster.
 
-## Minimal JVM Concurrency Guarantees
+## JMM Guarantees
 
 The Java Memory Model (JMM) gives only **_minimal guarantees_** if you _do not use_ **synchronization**, **volatile**,
 or
@@ -248,4 +301,45 @@ If A happens-before B, and B happens-before C, then A happens-before C.
   “_frozen_” when the constructor completes.
 - There is a synthetic freeze action at the end of constructor.
 
-## Pinning Pitfalls of Virtual Threads
+## Pinning Pitfalls in Virtual Threads
+
+### Goal of Virtual Threads
+
+- Enable applications written in the simple thread-per-request style to scale with near-optimal hardware utilization.
+- Enable existing code that uses the java.lang.Thread API to adopt with minimal change.
+- Enable easy troubleshooting, debugging, and profiling with existing JDK tools.
+
+### Abstraction
+
+- The number of virtual threads can be much larger than the number of Platform/OS threads.
+- VTs are scheduled on JVM, not directly on OS scheduler
+- The platform thread to which the scheduler assigns a virtual thread is called the virtual thread's carrier
+- A virtual thread can be scheduled on different carriers over the course of its lifetime
+- A running virtual thread is logically independent of its current carrier
+- VT scheduler is a work-stealing ForkJoinPool that operates in FIFO mode.
+
+![vt](./images/vt-abstraction.png)
+
+### The pinning pitfall
+
+- When the JVM schedules a VT, it mounts the VT on a PT
+- Then OS schedules that PT (as usual)
+- This PT is called a carrier
+- The mounted VT can be unmounted (e.g.: after some time)
+- The VT unmounting happens, e.g.: when it preforms a blocking I/O operation
+- A VT said to be pinned when it cannot be unmounted
+- The pinning pitfall is not a disaster issue, but it limits scalability and performance
+
+### Scenarios
+
+- Pinning caused by using synchronized blocks
+- Pinning due to native calls (e.g., File I/O) or a foreign function (see Foreign Function and Memory API)
+- Pinning caused by using blocking methods (e.g.: Thread.sleep or Object.wait)
+
+### How to avoid
+
+- Minimize synchronized blocks and methods
+- Avoid blocking operations within synchronized sections
+- Prefer the advanced Locks (e.g.: ReentrantLock)
+- Non-blocking and asynchronous tasks won't benefit much from virtual threads
+- For asynchronous: use non-blocking I/O and asynchronous libraries
