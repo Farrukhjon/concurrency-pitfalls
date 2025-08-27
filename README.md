@@ -55,6 +55,7 @@ Concurrency Hazards and How to Avoid Them
     * [The pinning pitfall](#the-pinning-pitfall)
     * [Scenarios](#scenarios)
     * [How to avoid](#how-to-avoid-2)
+    * [Use Cases of VT](#use-cases-of-vt)
 <!-- TOC -->
 
 ## Literature and Resources
@@ -445,8 +446,31 @@ If A happens-before B, and B happens-before C, then A happens-before C.
 
 ### How to avoid
 
-- Minimize synchronized blocks and methods
+- Prefer the advanced Locks (e.g.: ReentrantLock) over synchronized construct
+- If you must use a synchronized block, then minimize synchronized blocks and methods
 - Avoid blocking operations within synchronized sections
-- Prefer the advanced Locks (e.g.: ReentrantLock)
 - Non-blocking and asynchronous tasks won't benefit much from virtual threads
 - For asynchronous: use non-blocking I/O and asynchronous libraries
+- Detect pinning with diagnostic tools
+    - Add this JVM argument to print a full stack trace, e.g.: `-Djdk.tracePinnedThreads=full`
+    - JDK Flight Recorder (JFR): JFR records pinning events, which can be analyzed with the Java Mission Control (JMC)
+      tool.
+    - Thread dumps: You can examine a thread dump (`jcmd <pid> Thread.dump_to_file`)
+
+### Use Cases of VT
+
+- Virtual Threads
+    - I/O-bound tasks
+    - Huge requests involving frequent I/O calls
+        - to databases
+        - to other services
+    - Processing messages from queues
+    - Network communication
+- Platform Threads
+    - CPU-bound tasks
+    - Intensive computation
+    - Parallel data processing
+    - Heavy mathematical calculations
+    - Video and Image processing
+    - Legacy code
+    - Native methods
